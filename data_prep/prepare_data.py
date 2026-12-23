@@ -146,7 +146,9 @@ async def synthesize_track(
     edge_failed = False
     rows: list[dict[str, Any]] = []
 
-    for idx in range(min(limit, len(terms) * len(templates))):
+    total_combos = len(terms) * len(templates)
+    target_count = total_combos if limit < 0 else min(limit, total_combos)
+    for idx in range(target_count):
         term = terms[idx % len(terms)]
         text = templates[(idx // len(terms)) % len(templates)].format(term=term)
         mp3_tmp = wav_dir / f"{domain}_{idx:05d}.mp3"
@@ -213,12 +215,12 @@ async def _build_vien_tracks(
     ]
     m_path = (
         await synthesize_track(out_dir, meeting_terms, domain="vien_meeting", templates=meeting_templates, limit=meeting_limit)
-        if meeting_limit > 0
+        if meeting_limit != 0
         else None
     )
     med_path = (
         await synthesize_track(out_dir, medical_terms, domain="vien_medical", templates=medical_templates, limit=medical_limit)
-        if medical_limit > 0
+        if medical_limit != 0
         else None
     )
     return m_path, med_path
@@ -229,8 +231,8 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("./data"))
     parser.add_argument("--hearing-repo", type=Path, default=Path("../ihp-ai-hearing-application"))
     parser.add_argument("--max-samples", type=int, default=None)
-    parser.add_argument("--synth-meeting-limit", type=int, default=100)
-    parser.add_argument("--synth-medical-limit", type=int, default=100)
+    parser.add_argument("--synth-meeting-limit", type=int, default=-1, help="-1 for all combinations, 0 to skip")
+    parser.add_argument("--synth-medical-limit", type=int, default=-1, help="-1 for all combinations, 0 to skip")
     parser.add_argument("--skip-download", action="store_true")
     args = parser.parse_args()
 

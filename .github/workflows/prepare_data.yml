@@ -7,13 +7,13 @@ on:
         description: "Target Hugging Face dataset repo (e.g. username/tone-asr-vi-en-data)"
         required: true
       synth_meeting_limit:
-        description: "Number of synthetic Vi-En Meeting samples"
+        description: "Synthetic Vi-En Meeting samples (-1 = all combinations, 0 = skip)"
         required: false
-        default: "500"
+        default: "-1"
       synth_medical_limit:
-        description: "Number of synthetic Vi-En Medical samples"
+        description: "Synthetic Vi-En Medical samples (-1 = all combinations, 0 = skip)"
         required: false
-        default: "500"
+        default: "-1"
       max_samples_per_split:
         description: "Optional cap per ViMD/VIVOS split for quick test runs (leave empty for full)"
         required: false

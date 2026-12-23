@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       hf_dataset_repo:
-        description: "Target Hugging Face dataset repo (e.g. username/tone-asr-vi-en-data)"
+        description: "Target Hugging Face dataset repo (e.g. dattruong2112/tone-asr-vi-en-data)"
         required: true
         type: string
+        default: "dattruong2112/tone-asr-vi-en-data"
       synth_meeting_limit:
         description: "Synthetic Vi-En Meeting samples (-1 = all combinations, 0 = skip)"
         required: false

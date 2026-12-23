@@ -1,0 +1,67 @@
+name: Prepare Datasets & Push to Hugging Face
+
+on:
+  workflow_dispatch:
+    inputs:
+      hf_dataset_repo:
+        description: "Target Hugging Face dataset repo (e.g. username/tone-asr-vi-en-data)"
+        required: true
+      synth_meeting_limit:
+        description: "Number of synthetic Vi-En Meeting samples"
+        required: false
+        default: "500"
+      synth_medical_limit:
+        description: "Number of synthetic Vi-En Medical samples"
+        required: false
+        default: "500"
+      max_samples_per_split:
+        description: "Optional cap per ViMD/VIVOS split for quick test runs (leave empty for full)"
+        required: false
+        default: ""
+
+jobs:
+  prepare-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install system audio tools & Python packages
+        run: |
+          sudo apt-get update && sudo apt-get install -y libsndfile1 ffmpeg
+          python -m pip install --upgrade pip
+          pip install -e ".[data]"
+
+      - name: Prepare Vi + Vi-En Meeting + Vi-En Medical datasets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          EXTRA_ARGS=""
+          if [ -n "${{ inputs.max_samples_per_split }}" ]; then
+            EXTRA_ARGS="--max-samples ${{ inputs.max_samples_per_split }}"
+          fi
+          python data_prep/prepare_data.py \
+            --out-dir ./prepared_data \
+            --synth-meeting-limit "${{ inputs.synth_meeting_limit }}" \
+            --synth-medical-limit "${{ inputs.synth_medical_limit }}" \
+            ${EXTRA_ARGS}
+
+      - name: Upload prepared manifests & audio to Hugging Face Dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python -c "
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ['HF_TOKEN'])
+          api.create_repo(repo_id='${{ inputs.hf_dataset_repo }}', repo_type='dataset', private=True, exist_ok=True)
+          api.upload_folder(
+              folder_path='./prepared_data',
+              repo_id='${{ inputs.hf_dataset_repo }}',
+              repo_type='dataset',
+          )
+          print('Uploaded dataset to https://huggingface.co/datasets/${{ inputs.hf_dataset_repo }}')
+          "

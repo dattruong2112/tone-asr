@@ -1,0 +1,27 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Datasets, audio & model checkpoints
+data/
+prepared_data/
+runs/
+*.wav
+*.mp3
+*.aiff
+*.flac
+*.onnx
+*.nemo
+*.ckpt
+*.pt
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store

@@ -73,13 +73,17 @@ def write_manifest(rows: list[dict[str, Any]], out_path: Path) -> None:
 
 
 def prepare_vimd_and_vivos(out_dir: Path, max_samples_per_split: int | None = None) -> dict[str, int]:
-    """Track 1: Download & convert ViMD (multi-dialect) + VIVOS into 16 kHz WAV."""
+    """Track 1: Stream & convert ViMD (multi-dialect) + VIVOS into 16 kHz mono FLAC.
+
+    Uses ``streaming=True`` and lossless FLAC (~50% smaller than WAV) so large datasets
+    do not exhaust disk space with Hugging Face Arrow cache tables.
+    """
     import librosa
     import soundfile as sf
     from datasets import load_dataset  # type: ignore[import-untyped]
 
-    wav_root = out_dir / "wavs_vi"
-    wav_root.mkdir(parents=True, exist_ok=True)
+    audio_root = out_dir / "audio_vi"
+    audio_root.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
 
     def _export_split(ds: Any, tag: str, *, dialect: str) -> list[dict[str, Any]]:
@@ -95,11 +99,11 @@ def prepare_vimd_and_vivos(out_dir: Path, max_samples_per_split: int | None = No
             sr = int(audio["sampling_rate"])
             if sr != 16000:
                 arr = librosa.resample(arr, orig_sr=sr, target_sr=16000)
-            wav_path = wav_root / f"{tag}_{idx:06d}.wav"
-            sf.write(wav_path, arr, 16000)
+            audio_path = audio_root / f"{tag}_{idx:06d}.flac"
+            sf.write(audio_path, arr, 16000, format="FLAC")
             rows.append(
                 {
-                    "audio_filepath": str(wav_path.resolve()),
+                    "audio_filepath": str(audio_path.resolve()),
                     "duration": round(len(arr) / 16000.0, 3),
                     "text": text,
                     "dialect": dialect,
@@ -109,11 +113,11 @@ def prepare_vimd_and_vivos(out_dir: Path, max_samples_per_split: int | None = No
         counts[tag] = len(rows)
         return rows
 
-    vivos = load_dataset("AILAB-VNUHCM/vivos", trust_remote_code=True)
+    vivos = load_dataset("AILAB-VNUHCM/vivos", streaming=True, trust_remote_code=True)
     write_manifest(_export_split(vivos["train"], "vivos_train", dialect="general"), out_dir / "vi_vivos_train.json")
     write_manifest(_export_split(vivos["test"], "vivos_test", dialect="general"), out_dir / "test_vivos.json")
 
-    vimd = load_dataset("nguyendv02/ViMD_Dataset", trust_remote_code=True)
+    vimd = load_dataset("nguyendv02/ViMD_Dataset", streaming=True, trust_remote_code=True)
     train_rows: list[dict[str, Any]] = []
     for split_name in vimd:
         dialect = "north" if "north" in split_name.lower() else ("central" if "central" in split_name.lower() else "south")
